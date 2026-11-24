@@ -10,7 +10,7 @@ whether you're clipping, recording or live.
 
 | Action | On a key | Lit when |
 |---|---|---|
-| **Save clip** | Saves what HasteClip kept while clipping. While recording, it also marks the moment, as the shortcut does. Shows a tick once saved. | Faint while there's nothing to save |
+| **Save clip** | Saves what HasteClip kept while clipping, or only the last so many seconds of it (30 seconds, 2 minutes: set in the key's settings, and shown on the key). A length longer than HasteClip keeps saves all it keeps: the key shows that length faint, with what it saves under it. While recording, it also marks the moment, as the shortcut does. Shows a tick once saved. | Faint while there's nothing to save |
 | **Clipping** | Starts or stops clipping. | Green while clipping |
 | **Recording** | Starts or stops recording, and shows how long it's been going. | Red while recording |
 | **Stream** | Goes live (HasteClip asks first, in its window, as it always does) or ends the stream. Shows how long you've been live. | Purple while live |
