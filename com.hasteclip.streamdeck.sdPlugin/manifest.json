@@ -31,8 +31,9 @@
 		{
 			"Name": "Save clip",
 			"UUID": "com.hasteclip.streamdeck.save-clip",
+			"PropertyInspectorPath": "ui/save-clip.html",
 			"Icon": "imgs/actions/save-clip/icon",
-			"Tooltip": "Save what HasteClip kept while clipping. While recording, it marks the moment too.",
+			"Tooltip": "Save what HasteClip kept while clipping, or the last so many seconds of it. While recording, it marks the moment too.",
 			"Controllers": [
 				"Keypad"
 			],

@@ -45,7 +45,7 @@ export type State = {
 
 /** What can be asked of HasteClip. */
 export type Request =
-	| { do: "save_clip" }
+	| { do: "save_clip"; secs?: number }
 	| { do: "screenshot" }
 	| { do: "mark" }
 	| { do: "open" }
