@@ -10,7 +10,7 @@ whether you're clipping, recording or live.
 
 | Action | On a key | Lit when |
 |---|---|---|
-| **Save clip** | Saves what HasteClip kept while clipping, or only the last so many seconds of it (30 seconds, 2 minutes: set in the key's settings, and shown on the key). A length longer than HasteClip keeps saves all it keeps: the key shows that length faint, with what it saves under it. While recording, it also marks the moment, as the shortcut does. Shows a tick once saved. | Faint while there's nothing to save |
+| **Save clip** | Saves what HasteClip kept while clipping, or only the last so many seconds of it (30 seconds, 2 minutes, or Custom… for seconds of your own: set in the key's settings, and shown on the key). A length longer than HasteClip keeps saves all it keeps, and so does any length on HasteClip 0.8, which can't save less: the key then shows that length dimmed, with what it saves under it. While recording, it also marks the moment, as the shortcut does. Shows a tick once saved. | Faint while there's nothing to save |
 | **Clipping** | Starts or stops clipping. | Green while clipping |
 | **Recording** | Starts or stops recording, and shows how long it's been going. | Red while recording |
 | **Stream** | Goes live (HasteClip asks first, in its window, as it always does) or ends the stream. Shows how long you've been live. | Purple while live |
@@ -41,6 +41,8 @@ starts clipping and does nothing if it's already on.
 
 - HasteClip running on the same computer, in a version with Stream Deck
   support. Older versions don't answer the plugin, and its keys stay faint.
+  A Save clip key's own length needs a HasteClip newer than 0.8, which
+  saves everything it keeps whatever length is asked.
 - Stream Deck 6.9 or later, on Windows 10 or later, or macOS 13 or later.
 
 ## Installing

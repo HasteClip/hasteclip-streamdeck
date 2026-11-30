@@ -2,8 +2,13 @@
  * Save clip keys with a length of their own: the last 30 seconds, the last
  * 2 minutes. HasteClip saves that much of what it keeps while clipping, or
  * all it keeps when that's less (its Clip length, `clip_secs`). The key
- * shows what it'll save: its length, and when HasteClip keeps less, that
- * length dimmed with what it saves under it.
+ * shows what it'll save: its length, and when HasteClip saves something
+ * else, that length dimmed with what it saves under it. HasteClip saves
+ * something else when it keeps less, and HasteClip 0.8 (protocol 1) always
+ * saves all it keeps, whatever length is asked.
+ *
+ * A length is one of the menu's, or Custom…: a number of seconds of your
+ * own, typed in the box beside it (as HasteClip's own settings do it).
  *
  * (Only syntax Node can run as it is, and no imports, so the tests run this
  * file directly.)
@@ -12,21 +17,39 @@
 /** The lengths offered in the key's settings, in seconds. */
 export const LENGTHS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1200, 1800, 3600];
 
-/** A key's length setting (seconds, as its menu keeps it: "30"), or undefined for all HasteClip keeps. */
-export function lengthOf(setting: unknown): number | undefined {
-	const secs = typeof setting === "number" ? setting : typeof setting === "string" && setting.trim() !== "" ? Number(setting) : NaN;
+/** The menu's Custom…: the length is then the seconds typed beside it. */
+export const CUSTOM = "custom";
+
+/**
+ * A key's length: its menu setting (seconds, as the menu keeps them: "30"),
+ * or for Custom…, the seconds typed (`custom`). Undefined for all HasteClip
+ * keeps, as for Custom… with nothing (or no whole number) typed.
+ */
+export function lengthOf(setting: unknown, custom?: unknown): number | undefined {
+	const value = setting === CUSTOM ? custom : setting;
+	const secs = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
 	return Number.isInteger(secs) && secs > 0 ? secs : undefined;
 }
 
 /**
- * How long a clip a key set to `secs` saves while HasteClip keeps `kept`
- * seconds: `secs`, up to `kept`. Undefined while it isn't known (HasteClip
- * not running), or for all it keeps (no length).
+ * Whether the HasteClip connected saves the length a clip is asked for,
+ * by the protocol its hello says: from 2. Undefined (not connected yet) is
+ * taken as yes: nothing's saved then anyway.
  */
-export function savedSecs(secs: number | undefined, kept: number | undefined): number | undefined {
+export function savesLength(protocol: number | undefined): boolean {
+	return protocol === undefined || protocol >= 2;
+}
+
+/**
+ * How long a clip a key set to `secs` saves while HasteClip keeps `kept`
+ * seconds: `secs`, up to `kept`, or `kept` from a HasteClip that doesn't
+ * save a length (`saves` false). Undefined while it isn't known
+ * (HasteClip not running), or for all it keeps (no length).
+ */
+export function savedSecs(secs: number | undefined, kept: number | undefined, saves = true): number | undefined {
 	if (secs === undefined) return kept;
 	if (kept === undefined || kept <= 0) return undefined;
-	return Math.min(secs, kept);
+	return saves ? Math.min(secs, kept) : kept;
 }
 
 /** A length as a clock: 0:30, 2:00, 1:00:00. */
@@ -38,9 +61,18 @@ export function clock(secs: number): string {
 	return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
-/** The menu of lengths in the key's settings: all it keeps, then each length. */
-export function lengthMenu(): { value: string; label: string }[] {
-	return [{ value: "", label: "Everything HasteClip keeps" }, ...LENGTHS.map((s) => ({ value: String(s), label: `The last ${words(s)}` }))];
+/** An item in the lengths menu, or a group of them under a heading. */
+export type LengthItem = { value: string; label: string } | { label: string; children: { value: string; label: string }[] };
+
+/**
+ * The menu of lengths in the key's settings: all it keeps, then each
+ * length, then Custom…. From a HasteClip that doesn't save a length (`saves`
+ * false), the lengths come under a heading saying they need a newer one.
+ */
+export function lengthMenu(saves = true): LengthItem[] {
+	const all = { value: "", label: "Everything HasteClip keeps" };
+	const lengths = [...LENGTHS.map((s) => ({ value: String(s), label: `The last ${words(s)}` })), { value: CUSTOM, label: "Custom…" }];
+	return saves ? [all, ...lengths] : [all, { label: "These need a newer HasteClip", children: lengths }];
 }
 
 /** A length in words: 30 seconds, 1 minute 30 seconds, 1 hour. */
@@ -69,21 +101,24 @@ const OVER = "#6E7179";
 export type LengthLook = {
 	/** The length it's set to. */
 	set: string;
-	/** What it saves instead, when HasteClip keeps less. */
+	/** What it saves instead: HasteClip keeps less, or doesn't save a length. */
 	saves?: string;
 	/** Faint: nothing to save now. */
 	faint: boolean;
 };
 
-/** What a key set to `secs` shows while HasteClip keeps `kept` and can save (`active`). */
-export function lengthLook(secs: number, kept: number | undefined, active: boolean): LengthLook {
-	const saved = savedSecs(secs, kept);
-	return { set: clock(secs), saves: saved !== undefined && saved < secs ? clock(saved) : undefined, faint: !active };
+/**
+ * What a key set to `secs` shows while HasteClip keeps `kept` and can save
+ * (`active`), and saves the length asked for (`saves`, from 2 of the protocol).
+ */
+export function lengthLook(secs: number, kept: number | undefined, active: boolean, saves = true): LengthLook {
+	const saved = savedSecs(secs, kept, saves);
+	return { set: clock(secs), saves: saved !== undefined && saved !== secs ? clock(saved) : undefined, faint: !active };
 }
 
 /**
  * The key's picture for `look`: the glyph, smaller, and the length under
- * it; a length HasteClip doesn't keep dimmed, with what it saves under it.
+ * it; a length that isn't what's saved dimmed, with what is under it.
  * Made here (the plugin never reads its own files, which Elgato's DRM
  * protects in a Marketplace install), as an SVG data URL.
  */

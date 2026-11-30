@@ -13,8 +13,11 @@ import net from "node:net";
 /** The port HasteClip holds while it runs. */
 export const PORT = 52131;
 
-/** The protocol version spoken. */
-const PROTOCOL = 1;
+/**
+ * The protocol version spoken: 2 knows that `save_clip` saves the `secs`
+ * asked for. HasteClip answers with its own (see `protocol`).
+ */
+const PROTOCOL = 2;
 
 /** A scene or a preset. */
 export type Item = { id: number; name: string };
@@ -85,6 +88,12 @@ export class HasteClip {
 	state: State | undefined = undefined;
 	/** HasteClip's version, once it's said hello. */
 	version: string | undefined = undefined;
+	/**
+	 * The protocol version HasteClip speaks, from its hello: from 2 it saves
+	 * the length a clip is asked for, where 1 (HasteClip 0.8) saves all it
+	 * keeps whatever's asked.
+	 */
+	protocol: number | undefined = undefined;
 	/** The HasteClip running is from before control: it needs an update. */
 	tooOld = false;
 	/** Where what happens to the connection is said. */
@@ -215,6 +224,7 @@ export class HasteClip {
 			this.#tries = 0;
 			this.tooOld = false;
 			this.version = typeof message.version === "string" ? message.version : undefined;
+			this.protocol = typeof message.hello === "number" ? message.hello : undefined;
 			this.log.info(`Connected to HasteClip ${this.version ?? ""}`.trim());
 			const socket = this.#socket;
 			clearInterval(this.#beat);
