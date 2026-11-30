@@ -5,12 +5,14 @@
 import { action, type KeyDownEvent } from "@elgato/streamdeck";
 
 import { HasteClipAction, image, type Look, type MenuItem, type Settings, since, wanted } from "../action";
-import { lengthImage, lengthLook, lengthMenu, lengthOf } from "../clip-length";
+import { lengthImage, lengthLook, lengthMenu, lengthOf, savesLength } from "../clip-length";
 import { hasteclip, type State } from "../hasteclip";
 
 type SaveClipSettings = Settings & {
-	/** How far back it saves, in seconds ("30"); left out or "", all HasteClip keeps. */
+	/** How far back it saves, in seconds ("30"), or "custom"; left out or "", all HasteClip keeps. */
 	secs?: string;
+	/** Custom…'s seconds, as typed. */
+	customSecs?: string;
 };
 
 /**
@@ -22,18 +24,19 @@ type SaveClipSettings = Settings & {
 export class SaveClip extends HasteClipAction<SaveClipSettings> {
 	protected override look(settings: SaveClipSettings, state: State | undefined): Look {
 		const active = Boolean(state && (state.clipping || state.recording));
-		const secs = lengthOf(settings.secs);
+		const secs = lengthOf(settings.secs, settings.customSecs);
 		if (secs === undefined) return { image: active ? undefined : image("imgs/actions/save-clip/dim") };
-		// Its length, or (HasteClip keeping less) what it saves instead.
-		return { image: lengthImage(lengthLook(secs, state?.clip_secs, active)) };
+		// Its length, or (HasteClip keeping less, or too old for lengths)
+		// what it saves instead.
+		return { image: lengthImage(lengthLook(secs, state?.clip_secs, active, savesLength(hasteclip.protocol))) };
 	}
 
 	protected override menu(name: string): MenuItem[] | undefined {
-		return name === "lengths" ? lengthMenu() : undefined;
+		return name === "lengths" ? lengthMenu(savesLength(hasteclip.protocol)) : undefined;
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<SaveClipSettings>): Promise<void> {
-		const secs = lengthOf(ev.payload.settings.secs);
+		const secs = lengthOf(ev.payload.settings.secs, ev.payload.settings.customSecs);
 		await this.answer(ev.action, await hasteclip.ask(secs === undefined ? { do: "save_clip" } : { do: "save_clip", secs }), true);
 	}
 }

@@ -8,7 +8,19 @@
 	</head>
 	<body>
 		<sdpi-item label="Saves">
-			<sdpi-select setting="secs" datasource="lengths" default="" loading="…"></sdpi-select>
+			<sdpi-select setting="secs" datasource="lengths" hot-reload default="" loading="…"></sdpi-select>
 		</sdpi-item>
+		<sdpi-item id="custom" label="Seconds" style="display: none">
+			<sdpi-textfield setting="customSecs" pattern="[0-9]*" maxlength="4" placeholder="45"></sdpi-textfield>
+		</sdpi-item>
+		<script>
+			// Custom… shows a box for its seconds beside it, as HasteClip's own
+			// settings do; the other lengths don't.
+			const saves = document.querySelector("sdpi-select[setting=secs]");
+			const custom = document.getElementById("custom");
+			const show = () => (custom.style.display = saves.value === "custom" ? "" : "none");
+			saves.addEventListener("valuechange", show);
+			show();
+		</script>
 	</body>
 </html>

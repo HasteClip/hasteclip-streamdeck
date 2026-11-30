@@ -34,6 +34,8 @@ class FakeHasteClip {
 	old = false;
 	/** As HasteClip 0.8.0 on Windows: lets a client go that's said nothing for this long. */
 	quietMs: number | undefined = undefined;
+	/** The protocol its hello says: 1 as HasteClip 0.8 (no lengths), 2 after it. */
+	protocol = 1;
 
 	constructor() {
 		this.server = net.createServer((socket) => this.#serve(socket));
@@ -85,7 +87,7 @@ class FakeHasteClip {
 				const message = JSON.parse(text);
 				this.heard.push(message);
 				if ("hello" in message) {
-					socket.write(`${JSON.stringify({ hello: 1, app: "HasteClip", version: "9.9.9" })}\n`);
+					socket.write(`${JSON.stringify({ hello: this.protocol, app: "HasteClip", version: "9.9.9" })}\n`);
 					socket.write(`${JSON.stringify({ state: STATE })}\n`);
 				} else {
 					const reply = this.answer(message);
@@ -129,7 +131,8 @@ async function connected(options: ConstructorParameters<typeof HasteClip>[0] = {
 test("says hello, and hears HasteClip's state", async () => {
 	const { fake, hasteclip } = await connected();
 	assert.equal(hasteclip.version, "9.9.9");
-	assert.deepEqual(fake.heard[0], { hello: 1, client: "Stream Deck" });
+	assert.equal(hasteclip.protocol, 1, "as HasteClip 0.8 says it");
+	assert.deepEqual(fake.heard[0], { hello: 2, client: "Stream Deck" });
 	// A new state, as HasteClip sends it when anything changes.
 	const next = nextState(hasteclip);
 	fake.send({ state: { ...STATE, recording: true, recording_secs: 3 } });
@@ -146,6 +149,22 @@ test("asks, and hears the answer to that request", async () => {
 		fake.heard.slice(1).map(({ id, ...rest }) => (assert.equal(typeof id, "number"), rest)),
 		[{ do: "save_clip" }, { do: "scene", scene: 1 }],
 	);
+});
+
+test("a HasteClip of protocol 2 is asked for a clip's length", async () => {
+	const fake = new FakeHasteClip();
+	fake.protocol = 2;
+	const port = await fake.listen();
+	const hasteclip = new HasteClip({ port, retryMs: 100 });
+	running.push({ hasteclip, fake });
+	const first = nextState(hasteclip);
+	hasteclip.start();
+	await first;
+	assert.equal(hasteclip.protocol, 2);
+	assert.deepEqual(await hasteclip.ask({ do: "save_clip", secs: 30 }), { ok: true, why: undefined });
+	const { id, ...asked } = fake.heard.at(-1) ?? {};
+	assert.equal(typeof id, "number");
+	assert.deepEqual(asked, { do: "save_clip", secs: 30 });
 });
 
 test("an answer that doesn't come is late, not a failure", async () => {
